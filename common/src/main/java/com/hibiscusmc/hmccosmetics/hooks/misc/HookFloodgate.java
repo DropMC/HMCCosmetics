@@ -47,9 +47,10 @@ public class HookFloodgate extends Hook {
 
     /**
      * Whether this player gets the wardrobe's own Bedrock forms: a Bedrock player, unless the survival
-     * core's {@code java-dialogs} is on, in which case the proxy's EnhancedBedrock draws the Java
-     * dialog for them. The core is asked by reflection, since this plugin does not build against it;
-     * without it the forms stay.
+     * core has the proxy's EnhancedBedrock draw the Java dialog for them. An older core says so with its
+     * {@code java-dialogs} flag ({@code ClientFeature.JAVA_DIALOGS}); a newer one dropped native forms and
+     * that feature with them, so the dialog is always drawn. The core is asked by reflection, since this
+     * plugin does not build against it; without it the forms stay.
      */
     public static boolean getsBedrockForms(@Nullable Player player) {
         return isBedrockPlayer(player) && !coreJavaDialogs(player);
@@ -61,8 +62,11 @@ public class HookFloodgate extends Hook {
             @SuppressWarnings({"unchecked", "rawtypes"})
             Class<? extends Enum> feature = (Class<? extends Enum>)
                     Class.forName("gg.dropmc.survival.core.feature.bedrock.api.ClientFeature");
-            @SuppressWarnings("unchecked")
-            Object javaDialogs = Enum.valueOf(feature, "JAVA_DIALOGS");
+            Object javaDialogs = null;
+            for (Object constant : feature.getEnumConstants()) {
+                if (((Enum<?>) constant).name().equals("JAVA_DIALOGS")) javaDialogs = constant;
+            }
+            if (javaDialogs == null) return true;
             return (boolean) api.getMethod("supports", Player.class, feature).invoke(null, player, javaDialogs);
         } catch (ReflectiveOperationException | IllegalArgumentException | LinkageError e) {
             return false;
